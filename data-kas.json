@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-09T18:49:42.535Z",
-  "totalTransactions": 2,
+  "updatedAt": "2026-12-09T18:53:33.426Z",
+  "totalTransactions": 3,
   "transactions": [
     {
       "id": "TX-1796838941756",
@@ -24,6 +24,17 @@
       "uangMasuk": 175000,
       "uangKeluar": 0,
       "catatan": "lotrey ibadah rutin"
+    },
+    {
+      "id": "TX-1796842411319",
+      "unitId": "UNIT_36",
+      "namaUnit": "WR. Sta. Alena",
+      "tanggal": "2026-12-09",
+      "kategori": "Pembelian",
+      "jenis": "Uang Keluar",
+      "uangMasuk": 0,
+      "uangKeluar": 5700,
+      "catatan": "Beli lilin"
     }
   ]
 }
