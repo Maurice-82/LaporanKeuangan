@@ -1,5 +1,17 @@
 {
-  "updatedAt": "2026-12-09T17:26:08.598Z",
-  "totalTransactions": 0,
-  "transactions": []
+  "updatedAt": "2026-12-09T17:29:07.955Z",
+  "totalTransactions": 1,
+  "transactions": [
+    {
+      "id": "TX-1796837347390",
+      "unitId": "UNIT_36",
+      "namaUnit": "WR. Sta. Alena",
+      "tanggal": "2026-12-09",
+      "kategori": "Derma",
+      "jenis": "Uang Masuk",
+      "uangMasuk": 100000,
+      "uangKeluar": 0,
+      "catatan": "tes masuk"
+    }
+  ]
 }
