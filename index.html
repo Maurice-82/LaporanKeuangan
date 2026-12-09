@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manajemen & Laporan Kas Paroki Roh Kudus</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Login Overlay Screen -->
+    <div id="loginOverlay" class="fixed inset-0 bg-slate-900/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden border border-slate-100">
+            <div class="bg-indigo-700 px-6 py-8 text-white text-center">
+                <div class="inline-flex p-3.5 bg-indigo-600 rounded-2xl shadow-inner mb-3">
+                    <i class="fa-solid fa-church text-3xl text-indigo-200"></i>
+                </div>
+                <h2 class="text-2xl font-bold">Paroki Roh Kudus</h2>
+                <p class="text-xs text-indigo-200 mt-1">Sistem Laporan Kas Wilayah Rohani & Kelompok Kategorial</p>
+            </div>
+
+            <form id="loginForm" onsubmit="handleLogin(event)" class="p-6 space-y-4">
+                <div id="loginError" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs p-3 rounded-lg flex items-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <span id="loginErrorMsg">Username atau password salah!</span>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Username</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-user absolute left-3 top-3 text-slate-400 text-xs"></i>
+                        <input type="text" id="loginUser" required autocomplete="username" placeholder="Masukkan username wilayah/kelompok" class="w-full pl-9 pr-3 py-2.5 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none font-medium">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-lock absolute left-3 top-3 text-slate-400 text-xs"></i>
+                        <input type="password" id="loginPass" required autocomplete="current-password" placeholder="Masukkan password" class="w-full pl-9 pr-9 py-2.5 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none font-medium">
+                        <button type="button" onclick="togglePasswordVisibility('loginPass', 'eyeLogin')" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600">
+                            <i id="eyeLogin" class="fa-regular fa-eye text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between text-xs text-slate-500">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" id="rememberMe" class="rounded text-indigo-600 focus:ring-indigo-500">
+                        <span>Ingat sesi login saya</span>
+                    </label>
+                    <span id="loginSyncStatus" class="text-[11px] text-indigo-600 font-medium">
+                        <i class="fa-solid fa-circle-notch fa-spin"></i> Sinkron akun...
+                    </span>
+                </div>
+
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg text-sm shadow-md transition flex items-center justify-center gap-2 mt-2">
+                    <i class="fa-solid fa-right-to-bracket"></i> Masuk ke Laporan Kas
+                </button>
+
+                <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 text-[11px] text-slate-500 space-y-1">
+                    <p class="font-semibold text-slate-700"><i class="fa-solid fa-shield-halved text-indigo-600"></i> Informasi Akses:</p>
+                    <p>Gunakan username & password sesuai Wilayah Rohani atau Kelompok Kategorial masing-masing. Hubungi Master Admin jika lupa password.</p>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Header Navigation -->
+    <header class="bg-indigo-700 text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-indigo-600 rounded-xl shadow-inner">
+                    <i class="fa-solid fa-wallet text-2xl text-indigo-200"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 id="headerUnitTitle" class="text-xl font-bold tracking-tight">Paroki Roh Kudus</h1>
+                        <span id="headerRoleBadge" class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500 text-white font-semibold">User</span>
+                    </div>
+                    <p class="text-xs text-indigo-200">Sistem Laporan Kas Keluar Masuk &bull; Paroki Roh Kudus</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-2 flex-wrap justify-center">
+                <!-- Master Admin Navigation Buttons -->
+                <div id="adminNavGroup" class="hidden flex items-center gap-2 bg-indigo-800/70 p-1 rounded-xl border border-indigo-500/40">
+                    <button onclick="switchAdminView('laporan')" id="tabBtnLaporan" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-indigo-700 shadow-sm transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-table-list"></i> Laporan Kas
+                    </button>
+                    <button onclick="switchAdminView('users')" id="tabBtnUsers" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-100 hover:bg-indigo-600 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-users-gear"></i> Kelola User & Wilayah
+                    </button>
+                    <button onclick="toggleModal('configModal')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-100 hover:bg-indigo-600 transition flex items-center gap-1.5">
+                        <i class="fa-brands fa-github"></i> Sync GitHub & Sheet
+                    </button>
+                </div>
+
+                <button onclick="exportToExcel()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm px-3.5 py-2 rounded-lg font-medium transition flex items-center gap-2 shadow-sm">
+                    <i class="fa-solid fa-file-excel"></i> Download Excel
+                </button>
+
+                <button onclick="handleLogout()" class="bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm px-3.5 py-2 rounded-lg font-medium transition flex items-center gap-2 shadow-sm">
+                    <i class="fa-solid fa-right-from-bracket"></i> Keluar
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">
+
+        <!-- Status & Sync Bar -->
+        <div id="connectionBar" class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm">
+            <div class="flex items-center gap-3">
+                <span id="statusIndicator" class="relative flex h-3 w-3">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                </span>
+                <div>
+                    <p id="statusText" class="text-sm font-semibold text-emerald-800">Terkoneksi ke Cloud (Spreadsheet & GitHub)</p>
+                    <p id="statusSubtext" class="text-xs text-emerald-600">Semua perubahan otomatis tersimpan ke Google Spreadsheet & GitHub.</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+                <span id="githubSyncBadge" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 border border-slate-200 font-medium">
+                    <i class="fa-brands fa-github"></i> GitHub: Belum Dikonfigurasi
+                </span>
+                <button onclick="syncAllFromCloud()" id="btnSync" class="px-3 py-1.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-semibold rounded-lg transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-rotate"></i> Muat Ulang Data
+                </button>
+            </div>
+        </div>
+
+        <!-- VIEW 1: LAPORAN KEUANGAN -->
+        <div id="viewLaporan" class="space-y-6">
+            
+            <!-- Master Admin Unit Switcher Banner -->
+            <div id="adminUnitSelectorBar" class="hidden bg-indigo-50 border border-indigo-200 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 bg-indigo-600 text-white rounded-lg">
+                        <i class="fa-solid fa-user-shield"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-bold text-indigo-900">Mode Master Admin: Pilih Wilayah Rohani / Kelompok</p>
+                        <p class="text-[11px] text-indigo-700">Anda dapat melihat, menambah, atau mengedit isi laporan keuangan unit mana pun.</p>
+                    </div>
+                </div>
+                <select id="adminUnitSelect" onchange="handleAdminUnitChange()" class="w-full sm:w-80 border border-indigo-300 bg-white rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-sm">
+                </select>
+            </div>
+
+            <!-- Metric Summary Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Uang Masuk</p>
+                        <h3 id="cardTotalMasuk" class="text-2xl font-bold text-emerald-600 mt-1">Rp 0</h3>
+                        <p class="text-xs text-slate-400 mt-1"><span id="countMasuk">0</span> Transaksi</p>
+                    </div>
+                    <div class="p-3.5 bg-emerald-50 rounded-2xl text-emerald-600">
+                        <i class="fa-solid fa-arrow-down-left text-2xl"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Uang Keluar</p>
+                        <h3 id="cardTotalKeluar" class="text-2xl font-bold text-rose-600 mt-1">Rp 0</h3>
+                        <p class="text-xs text-slate-400 mt-1"><span id="countKeluar">0</span> Transaksi</p>
+                    </div>
+                    <div class="p-3.5 bg-rose-50 rounded-2xl text-rose-600">
+                        <i class="fa-solid fa-arrow-up-right text-2xl"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Saldo Kas Akhir</p>
+                        <h3 id="cardSaldo" class="text-2xl font-bold text-indigo-600 mt-1">Rp 0</h3>
+                        <p id="saldoStatus" class="text-xs text-slate-400 mt-1">Kondisi Seimbang</p>
+                    </div>
+                    <div class="p-3.5 bg-indigo-50 rounded-2xl text-indigo-600">
+                        <i class="fa-solid fa-scale-balanced text-2xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form Transaksi & Table Layout -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Left Panel: Form Input Transaksi -->
+                <div class="lg:col-span-4 bg-white rounded-2xl p-6 border border-slate-100 shadow-sm h-fit">
+                    <div class="flex justify-between items-center mb-4 pb-3 border-b border-slate-100">
+                        <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-square-plus text-indigo-600"></i> Tambah Transaksi
+                        </h2>
+                        <span id="formTargetUnitBadge" class="text-[11px] bg-indigo-50 text-indigo-700 font-semibold px-2.5 py-1 rounded-full">Unit</span>
+                    </div>
+
+                    <form id="txForm" onsubmit="handleFormSubmit(event)" class="space-y-4">
+                        <div id="formUnitSelectWrapper" class="hidden">
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Target Wilayah / Kelompok</label>
+                            <select id="inputTargetUnit" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-slate-50">
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Tanggal</label>
+                            <input type="date" id="inputTanggal" required class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Jenis Transaksi</label>
+                            <div class="grid grid-cols-2 gap-3">
+                                <label class="border border-slate-200 rounded-lg p-2.5 flex items-center justify-center gap-2 cursor-pointer hover:bg-slate-50 has-[:checked]:bg-emerald-50 has-[:checked]:border-emerald-500 has-[:checked]:text-emerald-700 font-medium text-xs">
+                                    <input type="radio" name="jenis" value="Uang Masuk" checked onchange="updateCategoryOptions()" class="hidden">
+                                    <i class="fa-solid fa-circle-arrow-down text-emerald-600"></i> Uang Masuk
+                                </label>
+                                <label class="border border-slate-200 rounded-lg p-2.5 flex items-center justify-center gap-2 cursor-pointer hover:bg-slate-50 has-[:checked]:bg-rose-50 has-[:checked]:border-rose-500 has-[:checked]:text-rose-700 font-medium text-xs">
+                                    <input type="radio" name="jenis" value="Uang Keluar" onchange="updateCategoryOptions()" class="hidden">
+                                    <i class="fa-solid fa-circle-arrow-up text-rose-600"></i> Uang Keluar
+                                </label>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Kategori</label>
+                            <select id="inputKategori" required class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                <option value="">-- Pilih Kategori --</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1" id="labelNominal">Nominal (Rp)</label>
+                            <div class="relative">
+                                <span class="absolute left-3 top-2.5 text-slate-400 text-sm font-semibold">Rp</span>
+                                <input type="number" id="inputNominal" min="1" placeholder="0" required class="w-full border border-slate-200 rounded-lg pl-9 pr-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none font-medium">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Catatan / Keterangan</label>
+                            <textarea id="inputCatatan" rows="2" placeholder="Tulis rincian atau keterangan transaksi..." class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+                        </div>
+
+                        <button type="submit" id="btnSubmitForm" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-lg text-sm shadow-md transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-paper-plane"></i> Simpan Transaksi
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Right Panel: Data Table & Filters -->
+                <div class="lg:col-span-8 space-y-4">
+                    
+                    <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex flex-col sm:flex-row gap-3 justify-between items-center">
+                        <div class="relative w-full sm:w-64">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400 text-xs"></i>
+                            <input type="text" id="filterSearch" oninput="applyFilters()" placeholder="Cari catatan / kategori / unit..." class="w-full pl-8 pr-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        </div>
+                        
+                        <div class="flex gap-2 w-full sm:w-auto">
+                            <select id="filterJenis" onchange="updateFilterCategories(); applyFilters();" class="border border-slate-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white">
+                                <option value="ALL">Semua Jenis</option>
+                                <option value="Uang Masuk">Uang Masuk</option>
+                                <option value="Uang Keluar">Uang Keluar</option>
+                            </select>
+                            <select id="filterKategori" onchange="applyFilters()" class="border border-slate-200 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white">
+                                <option value="ALL">Semua Kategori</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse" id="kasTable">
+                                <thead>
+                                    <tr class="bg-slate-100 border-b border-slate-200 text-slate-600 text-xs font-semibold uppercase tracking-wider">
+                                        <th class="py-3 px-3 w-10 text-center">No</th>
+                                        <th id="thUnitCol" class="hidden py-3 px-3">Wilayah / Kelompok</th>
+                                        <th class="py-3 px-3">Tanggal</th>
+                                        <th class="py-3 px-3">Kategori</th>
+                                        <th class="py-3 px-3">Jenis</th>
+                                        <th class="py-3 px-3 text-right">Uang Masuk</th>
+                                        <th class="py-3 px-3 text-right">Uang Keluar</th>
+                                        <th class="py-3 px-3">Catatan</th>
+                                        <th class="py-3 px-3 text-center w-20">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tableBody" class="divide-y divide-slate-100 text-xs text-slate-700">
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div id="emptyState" class="hidden text-center py-12">
+                            <i class="fa-regular fa-folder-open text-4xl text-slate-300 mb-2"></i>
+                            <p class="text-sm font-medium text-slate-500">Belum ada transaksi tercatat</p>
+                            <p class="text-xs text-slate-400">Tambahkan transaksi baru atau ganti filter pencarian</p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 2: MASTER ADMIN - MANAJEMEN USER & WILAYAH ROHANI -->
+        <div id="viewUsers" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm space-y-4">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-users-gear text-indigo-600"></i> Manajemen Akun & Nama Wilayah Rohani
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Hanya Master Admin yang dapat mengubah nama Wilayah Rohani/Kelompok, username, dan password. Setiap perubahan otomatis tersimpan ke Google Spreadsheet & GitHub.</p>
+                    </div>
+                    <div class="flex items-center gap-2 w-full sm:w-auto">
+                        <div class="relative flex-1 sm:w-64">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                            <input type="text" id="searchUserInput" oninput="renderUsersTable()" placeholder="Cari wilayah atau username..." class="w-full pl-8 pr-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        </div>
+                        <button onclick="openAddUnitModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg shadow-sm flex items-center gap-1.5 whitespace-nowrap">
+                            <i class="fa-solid fa-plus"></i> Tambah Unit
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 border-b border-slate-200 text-slate-600 text-xs font-semibold uppercase tracking-wider">
+                                <th class="py-3 px-4 w-12 text-center">No</th>
+                                <th class="py-3 px-4">Kode Unit</th>
+                                <th class="py-3 px-4">Nama Wilayah Rohani / Kelompok</th>
+                                <th class="py-3 px-4">Username Login</th>
+                                <th class="py-3 px-4">Password</th>
+                                <th class="py-3 px-4">Peran</th>
+                                <th class="py-3 px-4 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody" class="divide-y divide-slate-100 text-xs text-slate-700">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Modal: Edit Transaksi (Admin & Unit) -->
+    <div id="editTxModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="bg-indigo-700 px-6 py-4 text-white flex justify-between items-center">
+                <h3 class="font-bold text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-pen-to-square"></i> Edit Isi Laporan Transaksi
+                </h3>
+                <button onclick="toggleModal('editTxModal')" class="text-white hover:text-indigo-200 text-xl font-bold">&times;</button>
+            </div>
+            <form onsubmit="saveEditedTransaction(event)" class="p-6 space-y-4 text-xs">
+                <input type="hidden" id="editTxId">
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Wilayah Rohani / Kelompok</label>
+                    <select id="editTxUnit" class="w-full border border-slate-300 rounded-lg p-2.5 bg-slate-50 font-semibold"></select>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Tanggal</label>
+                    <input type="date" id="editTxTanggal" required class="w-full border border-slate-300 rounded-lg p-2.5">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Jenis Transaksi</label>
+                    <select id="editTxJenis" onchange="updateEditTxCategories()" class="w-full border border-slate-300 rounded-lg p-2.5">
+                        <option value="Uang Masuk">Uang Masuk</option>
+                        <option value="Uang Keluar">Uang Keluar</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Kategori</label>
+                    <select id="editTxKategori" required class="w-full border border-slate-300 rounded-lg p-2.5"></select>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Nominal (Rp)</label>
+                    <input type="number" id="editTxNominal" min="1" required class="w-full border border-slate-300 rounded-lg p-2.5 font-semibold">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Catatan</label>
+                    <textarea id="editTxCatatan" rows="2" class="w-full border border-slate-300 rounded-lg p-2.5"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="toggleModal('editTxModal')" class="px-4 py-2 border border-slate-300 rounded-lg text-slate-600 font-medium">Batal</button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-semibold">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Edit / Tambah User & Wilayah Rohani (Master Admin Only) -->
+    <div id="editUserModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="bg-indigo-700 px-6 py-4 text-white flex justify-between items-center">
+                <h3 id="editUserModalTitle" class="font-bold text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-user-pen"></i> Edit Wilayah Rohani & Akun
+                </h3>
+                <button onclick="toggleModal('editUserModal')" class="text-white hover:text-indigo-200 text-xl font-bold">&times;</button>
+            </div>
+            <form onsubmit="saveUserChanges(event)" class="p-6 space-y-4 text-xs">
+                <input type="hidden" id="editAccountMode" value="edit">
+                <input type="hidden" id="editAccountId">
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Nama Wilayah Rohani / Kelompok Kategorial</label>
+                    <input type="text" id="editAccountNama" required placeholder="Contoh: WR. Sta. Alena" class="w-full border border-slate-300 rounded-lg p-2.5 font-medium">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Username Login</label>
+                    <input type="text" id="editAccountUser" required placeholder="Tanpa spasi, misal: Alena" class="w-full border border-slate-300 rounded-lg p-2.5 font-mono">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Password Login</label>
+                    <input type="text" id="editAccountPass" required placeholder="Masukkan password baru" class="w-full border border-slate-300 rounded-lg p-2.5 font-mono">
+                </div>
+                <div class="bg-amber-50 border border-amber-200 rounded-lg p-3 text-[11px] text-amber-800">
+                    <i class="fa-solid fa-circle-info"></i> Perubahan akan otomatis memperbarui nama unit di laporan kas serta tersimpan ke Google Spreadsheet dan GitHub.
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="toggleModal('editUserModal')" class="px-4 py-2 border border-slate-300 rounded-lg text-slate-600 font-medium">Batal</button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-semibold">Simpan & Auto-Sync</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Configuration Modal (Google Sheet & GitHub Auto-Save Setup) -->
+    <div id="configModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-indigo-700 px-6 py-4 text-white flex justify-between items-center">
+                <h3 class="font-bold text-base flex items-center gap-2">
+                    <i class="fa-solid fa-cloud-arrow-up"></i> Pengaturan Auto-Save (Google Spreadsheet & GitHub)
+                </h3>
+                <button onclick="toggleModal('configModal')" class="text-white hover:text-indigo-200 text-xl font-bold">&times;</button>
+            </div>
+            
+            <div class="p-6 overflow-y-auto space-y-5 text-xs text-slate-600 leading-relaxed">
+                <!-- Google Spreadsheet Config -->
+                <div class="space-y-2">
+                    <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-table text-emerald-600"></i> 1. Koneksi Google Spreadsheet (Apps Script)
+                    </h4>
+                    <label class="block font-semibold text-slate-700">Web App Deployment URL:</label>
+                    <input type="url" id="webAppUrlInput" placeholder="https://script.google.com/macros/s/.../exec" class="w-full border border-slate-300 rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-indigo-500 font-mono">
+                    <p class="text-[11px] text-slate-500">Pastikan kode <code>Code.gs</code> terbaru sudah di-deploy dengan akses <strong>"Anyone"</strong>.</p>
+                </div>
+
+                <hr class="border-slate-200">
+
+                <!-- GitHub Auto-Commit Config -->
+                <div class="space-y-3">
+                    <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                        <i class="fa-brands fa-github text-slate-900"></i> 2. Koneksi Auto-Save ke Repositori GitHub
+                    </h4>
+                    <p class="text-[11px] text-slate-500">Isi detail repositori GitHub Anda agar setiap perubahan akun (<code>users.json</code>) dan laporan kas (<code>data-kas.json</code>) otomatis di-commit ke GitHub.</p>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">GitHub Username / Owner</label>
+                            <input type="text" id="ghOwnerInput" placeholder="misal: parokirohkudus" class="w-full border border-slate-300 rounded-lg p-2 text-xs font-mono">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Nama Repository</label>
+                            <input type="text" id="ghRepoInput" placeholder="misal: laporan-kas" class="w-full border border-slate-300 rounded-lg p-2 text-xs font-mono">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Branch</label>
+                            <input type="text" id="ghBranchInput" value="main" placeholder="main" class="w-full border border-slate-300 rounded-lg p-2 text-xs font-mono">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">GitHub Personal Access Token (Fine-Grained / Classic)</label>
+                        <input type="password" id="ghTokenInput" placeholder="github_pat_... atau ghp_..." class="w-full border border-slate-300 rounded-lg p-2.5 text-xs font-mono">
+                        <p class="text-[11px] text-slate-400 mt-1">Token memerlukan izin <strong>Contents: Read and write</strong> pada repositori di atas.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 px-6 py-3 border-t border-slate-100 flex justify-end gap-2">
+                <button onclick="toggleModal('configModal')" class="px-4 py-2 border border-slate-300 rounded-lg text-slate-600 font-medium text-xs">Batal</button>
+                <button onclick="saveConfiguration()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-semibold text-xs shadow-sm">Simpan & Sinkronkan Sekarang</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-800 text-white px-4 py-3 rounded-xl shadow-xl hidden flex items-center gap-3 transition-all transform duration-300 z-50 text-xs">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+        <span id="toastMessage">Pesan Notifikasi</span>
+    </div>
+
+    <script>
+        const categories = {
+            masuk: ['Derma', 'Lotrey', 'Penjualan', 'Hadiah', 'Lainnya (Masuk)'],
+            keluar: ['Pembelian', 'Konsumsi', 'Transportasi', 'Tagihan', 'Stipendium', 'Dana Sehat', 'Dana Duka', 'Dekorasi']
+        };
+
+        const DEFAULT_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzZ4AO3gUceVFco2ZFMSvrtLdg-gdFeyNv3IP5Ccifl7_HnNZICRfv8jNp0CdvLgiUT9g/exec';
+
+        const EMBEDDED_ACCOUNTS = [{"id": "MASTER_ADMIN", "nama": "Master Admin Paroki Roh Kudus", "user": "masteradmin", "password": "MasterParoki2026!", "role": "master_admin"}, {"id": "UNIT_01", "nama": "KBK UNIT 1", "user": "UNIT1", "password": "Admin123", "role": "user"}, {"id": "UNIT_02", "nama": "KBK UNIT 2", "user": "UNIT2", "password": "Admin123", "role": "user"}, {"id": "UNIT_03", "nama": "KBK UNIT 3", "user": "UNIT3", "password": "Admin123", "role": "user"}, {"id": "UNIT_04", "nama": "KBK UNIT 4", "user": "UNIT4", "password": "Admin123", "role": "user"}, {"id": "UNIT_05", "nama": "KBK UNIT 5", "user": "UNIT5", "password": "Admin123", "role": "user"}, {"id": "UNIT_06", "nama": "KIK", "user": "KIK", "password": "Admin123", "role": "user"}, {"id": "UNIT_07", "nama": "Lansia", "user": "Lansia", "password": "Admin123", "role": "user"}, {"id": "UNIT_08", "nama": "LC PAROKI", "user": "LCParoki", "password": "Admin123", "role": "user"}, {"id": "UNIT_09", "nama": "OMK", "user": "orangmuda", "password": "Admin123", "role": "user"}, {"id": "UNIT_10", "nama": "Ranting Sta. Agatha", "user": "Agatha", "password": "Admin123", "role": "user"}, {"id": "UNIT_11", "nama": "Ranting Sta. Angela", "user": "Angela", "password": "Admin123", "role": "user"}, {"id": "UNIT_12", "nama": "Ranting Sta. Elisabeth", "user": "Elisabeth", "password": "Admin123", "role": "user"}, {"id": "UNIT_13", "nama": "Ranting Sta. Florentina", "user": "Florentina", "password": "Admin123", "role": "user"}, {"id": "UNIT_14", "nama": "Ranting Sta. Katarina dari Siena", "user": "KatarinadariSiena", "password": "Admin123", "role": "user"}, {"id": "UNIT_15", "nama": "Ranting Sta. Magdalena", "user": "Magdalena", "password": "Admin123", "role": "user"}, {"id": "UNIT_16", "nama": "Ranting Sta. Margareta", "user": "Margareta", "password": "Admin123", "role": "user"}, {"id": "UNIT_17", "nama": "Ranting Sta. Maria Bunda Fatima", "user": "MariaBundaFatima", "password": "Admin123", "role": "user"}, {"id": "UNIT_18", "nama": "Ranting Sta. Regina", "user": "Regina", "password": "Admin123", "role": "user"}, {"id": "UNIT_19", "nama": "Ranting Sta. Skolastika", "user": "Skolastika", "password": "Admin123", "role": "user"}, {"id": "UNIT_20", "nama": "SEKAMI / Remaja", "user": "Remaja", "password": "Admin123", "role": "user"}, {"id": "UNIT_21", "nama": "WKRI Cabang", "user": "WKRICabang", "password": "Admin123", "role": "user"}, {"id": "UNIT_22", "nama": "WR. St. Albertus Magnus", "user": "AlbertusMagnus", "password": "Admin123", "role": "user"}, {"id": "UNIT_23", "nama": "WR. St. Aloysius Gonzaga", "user": "AloysiusGonzaga", "password": "Admin123", "role": "user"}, {"id": "UNIT_24", "nama": "WR. St. Bartolomeus Rasul", "user": "BartolomeusRasul", "password": "Admin123", "role": "user"}, {"id": "UNIT_25", "nama": "WR. St. Bonifasius", "user": "Bonifasius", "password": "Admin123", "role": "user"}, {"id": "UNIT_26", "nama": "WR. St. Fransiskus Asisi", "user": "FransiskusAsisi", "password": "Admin123", "role": "user"}, {"id": "UNIT_27", "nama": "WR. St. Gregorius Agung", "user": "GregoriusAgung", "password": "Admin123", "role": "user"}, {"id": "UNIT_28", "nama": "Wr. St. Ignatius De Loyola", "user": "IgnatiusDeLoyola", "password": "Admin123", "role": "user"}, {"id": "UNIT_29", "nama": "Wr. St. Karolus Boromeus", "user": "KarolusBoromeus", "password": "Admin123", "role": "user"}, {"id": "UNIT_30", "nama": "WR. St. Markus", "user": "Markus", "password": "Admin123", "role": "user"}, {"id": "UNIT_31", "nama": "WR. St. Mikael", "user": "Mikael", "password": "Admin123", "role": "user"}, {"id": "UNIT_32", "nama": "WR. St. Rosa de Lima", "user": "RosadeLima", "password": "Admin123", "role": "user"}, {"id": "UNIT_33", "nama": "WR. St. Yohanes Pembaptis", "user": "YohanesPembaptis", "password": "Admin123", "role": "user"}, {"id": "UNIT_34", "nama": "WR. St. Yosep", "user": "Yosep", "password": "Admin123", "role": "user"}, {"id": "UNIT_35", "nama": "WR. Sta. Agnes", "user": "Agnes", "password": "Admin123", "role": "user"}, {"id": "UNIT_36", "nama": "WR. Sta. Alena", "user": "Alena", "password": "Admin123", "role": "user"}, {"id": "UNIT_37", "nama": "Wr. Sta. Bernadeth", "user": "Bernadeth", "password": "Admin123", "role": "user"}, {"id": "UNIT_38", "nama": "WR. Sta. Caecilia", "user": "Caecilia", "password": "Admin123", "role": "user"}, {"id": "UNIT_39", "nama": "Wr. Sta. Faustina", "user": "Faustina", "password": "Admin123", "role": "user"}, {"id": "UNIT_40", "nama": "WR. Sta. Maria", "user": "Maria", "password": "Admin123", "role": "user"}, {"id": "UNIT_41", "nama": "WR. Sta. Teresa Kalkuta", "user": "TeresaKalkuta", "password": "Admin123", "role": "user"}, {"id": "UNIT_42", "nama": "WR. Sta. Ursula", "user": "Ursula", "password": "Admin123", "role": "user"}, {"id": "UNIT_43", "nama": "WR. Sta. Veronika", "user": "Veronika", "password": "Admin123", "role": "user"}];
+
+        let accounts = JSON.parse(localStorage.getItem('paroki_accounts')) || EMBEDDED_ACCOUNTS;
+        let transactions = JSON.parse(localStorage.getItem('paroki_transactions')) || [];
+        let filteredTransactions = [];
+        let currentUser = null;
+        let selectedAdminUnitId = 'ALL';
+
+        let webAppUrl = localStorage.getItem('kas_webapp_url') || DEFAULT_WEB_APP_URL;
+        let ghConfig = JSON.parse(localStorage.getItem('paroki_gh_config')) || {
+            owner: '',
+            repo: '',
+            branch: 'main',
+            token: ''
+        };
+
+        window.onload = async function() {
+            document.getElementById('inputTanggal').valueAsDate = new Date();
+            updateCategoryOptions();
+            updateFilterCategories();
+            updateGithubBadge();
+
+            await loadUsersFromRepoFile();
+            restoreSession();
+
+            if (webAppUrl) {
+                await syncAllFromCloud(true);
+            }
+            document.getElementById('loginSyncStatus').innerHTML = '<i class="fa-solid fa-check-circle text-emerald-600"></i> Siap';
+        };
+
+        async function loadUsersFromRepoFile() {
+            try {
+                const res = await fetch('./users.json?t=' + Date.now());
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && Array.isArray(data.accounts) && data.accounts.length > 0) {
+                        accounts = data.accounts;
+                        localStorage.setItem('paroki_accounts', JSON.stringify(accounts));
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function restoreSession() {
+            const savedUserId = localStorage.getItem('paroki_session_uid') || sessionStorage.getItem('paroki_session_uid');
+            if (savedUserId) {
+                const found = accounts.find(a => a.id === savedUserId);
+                if (found) {
+                    currentUser = found;
+                    activateLoggedInUI();
+                    return;
+                }
+            }
+            document.getElementById('loginOverlay').classList.remove('hidden');
+        }
+
+        function togglePasswordVisibility(inputId, iconId) {
+            const inp = document.getElementById(inputId);
+            const ico = document.getElementById(iconId);
+            if (inp.type === 'password') {
+                inp.type = 'text';
+                ico.className = 'fa-regular fa-eye-slash text-xs';
+            } else {
+                inp.type = 'password';
+                ico.className = 'fa-regular fa-eye text-xs';
+            }
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const userInput = document.getElementById('loginUser').value.trim();
+            const passInput = document.getElementById('loginPass').value.trim();
+            const rememberMe = document.getElementById('rememberMe').checked;
+            const errorBox = document.getElementById('loginError');
+
+            const matched = accounts.find(acc =>
+                acc.user.toLowerCase() === userInput.toLowerCase() &&
+                acc.password === passInput
+            );
+
+            if (matched) {
+                errorBox.classList.add('hidden');
+                currentUser = matched;
+                if (rememberMe) {
+                    localStorage.setItem('paroki_session_uid', matched.id);
+                } else {
+                    sessionStorage.setItem('paroki_session_uid', matched.id);
+                }
+                showToast(`Selamat datang, ${matched.nama}!`, 'success');
+                activateLoggedInUI();
+            } else {
+                errorBox.classList.remove('hidden');
+            }
+        }
+
+        function handleLogout() {
+            currentUser = null;
+            localStorage.removeItem('paroki_session_uid');
+            sessionStorage.removeItem('paroki_session_uid');
+            document.getElementById('loginUser').value = '';
+            document.getElementById('loginPass').value = '';
+            document.getElementById('loginError').classList.add('hidden');
+            document.getElementById('loginOverlay').classList.remove('hidden');
+            showToast('Anda telah keluar dari sistem.', 'info');
+        }
+
+        function activateLoggedInUI() {
+            document.getElementById('loginOverlay').classList.add('hidden');
+            const isAdmin = currentUser.role === 'master_admin';
+
+            document.getElementById('headerUnitTitle').innerText = currentUser.nama;
+            const roleBadge = document.getElementById('headerRoleBadge');
+            roleBadge.innerText = isAdmin ? 'Master Admin' : 'Bendahara / Pengurus Unit';
+            roleBadge.className = isAdmin
+                ? 'text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-900 font-bold'
+                : 'text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-500 text-white font-semibold';
+
+            if (isAdmin) {
+                document.getElementById('adminNavGroup').classList.remove('hidden');
+                document.getElementById('adminUnitSelectorBar').classList.remove('hidden');
+                document.getElementById('formUnitSelectWrapper').classList.remove('hidden');
+                populateUnitDropdowns();
+                selectedAdminUnitId = 'ALL';
+                document.getElementById('adminUnitSelect').value = 'ALL';
+                switchAdminView('laporan');
+            } else {
+                document.getElementById('adminNavGroup').classList.add('hidden');
+                document.getElementById('adminUnitSelectorBar').classList.add('hidden');
+                document.getElementById('formUnitSelectWrapper').classList.add('hidden');
+                selectedAdminUnitId = currentUser.id;
+                document.getElementById('formTargetUnitBadge').innerText = currentUser.nama;
+                switchAdminView('laporan');
+            }
+
+            document.getElementById('webAppUrlInput').value = webAppUrl;
+            document.getElementById('ghOwnerInput').value = ghConfig.owner || '';
+            document.getElementById('ghRepoInput').value = ghConfig.repo || '';
+            document.getElementById('ghBranchInput').value = ghConfig.branch || 'main';
+            document.getElementById('ghTokenInput').value = ghConfig.token || '';
+
+            applyFilters();
+            renderUsersTable();
+        }
+
+        function switchAdminView(viewName) {
+            const viewLaporan = document.getElementById('viewLaporan');
+            const viewUsers = document.getElementById('viewUsers');
+            const btnLap = document.getElementById('tabBtnLaporan');
+            const btnUsr = document.getElementById('tabBtnUsers');
+
+            if (viewName === 'users' && currentUser && currentUser.role === 'master_admin') {
+                viewLaporan.classList.add('hidden');
+                viewUsers.classList.remove('hidden');
+                btnUsr.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-indigo-700 shadow-sm transition flex items-center gap-1.5';
+                btnLap.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-100 hover:bg-indigo-600 transition flex items-center gap-1.5';
+                renderUsersTable();
+            } else {
+                viewUsers.classList.add('hidden');
+                viewLaporan.classList.remove('hidden');
+                btnLap.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-indigo-700 shadow-sm transition flex items-center gap-1.5';
+                btnUsr.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-100 hover:bg-indigo-600 transition flex items-center gap-1.5';
+                applyFilters();
+            }
+        }
+
+        function populateUnitDropdowns() {
+            const unitAccounts = accounts.filter(a => a.role !== 'master_admin');
+            const adminSelect = document.getElementById('adminUnitSelect');
+            const inputTarget = document.getElementById('inputTargetUnit');
+            const editTxUnit = document.getElementById('editTxUnit');
+
+            adminSelect.innerHTML = '<option value="ALL">📊 Semua Wilayah Rohani & Kelompok (Rekap Paroki)</option>';
+            inputTarget.innerHTML = '';
+            editTxUnit.innerHTML = '';
+
+            unitAccounts.forEach(u => {
+                adminSelect.add(new Option(u.nama, u.id));
+                inputTarget.add(new Option(u.nama, u.id));
+                editTxUnit.add(new Option(u.nama, u.id));
+            });
+        }
+
+        function handleAdminUnitChange() {
+            selectedAdminUnitId = document.getElementById('adminUnitSelect').value;
+            const inputTarget = document.getElementById('inputTargetUnit');
+            if (selectedAdminUnitId !== 'ALL') {
+                inputTarget.value = selectedAdminUnitId;
+                const unitObj = accounts.find(a => a.id === selectedAdminUnitId);
+                document.getElementById('formTargetUnitBadge').innerText = unitObj ? unitObj.nama : 'Unit';
+            } else {
+                document.getElementById('formTargetUnitBadge').innerText = 'Pilih di Form';
+            }
+            applyFilters();
+        }
+
+        function updateCategoryOptions() {
+            const jenis = document.querySelector('input[name="jenis"]:checked').value;
+            const selectKategori = document.getElementById('inputKategori');
+            selectKategori.innerHTML = '<option value="">-- Pilih Kategori --</option>';
+            const list = (jenis === 'Uang Masuk') ? categories.masuk : categories.keluar;
+            list.forEach(kat => {
+                const opt = document.createElement('option');
+                opt.value = kat;
+                opt.textContent = kat;
+                selectKategori.appendChild(opt);
+            });
+        }
+
+        function updateFilterCategories() {
+            const jenisFilter = document.getElementById('filterJenis').value;
+            const selectFilterKategori = document.getElementById('filterKategori');
+            const selectedVal = selectFilterKategori.value;
+            selectFilterKategori.innerHTML = '<option value="ALL">Semua Kategori</option>';
+
+            let combined = [];
+            if (jenisFilter === 'Uang Masuk') combined = categories.masuk;
+            else if (jenisFilter === 'Uang Keluar') combined = categories.keluar;
+            else combined = [...categories.masuk, ...categories.keluar];
+
+            combined.forEach(kat => {
+                const opt = document.createElement('option');
+                opt.value = kat;
+                opt.textContent = kat;
+                selectFilterKategori.appendChild(opt);
+            });
+
+            if (combined.includes(selectedVal)) selectFilterKategori.value = selectedVal;
+        }
+
+        function toggleModal(id) {
+            document.getElementById(id).classList.toggle('hidden');
+        }
+
+        function updateGithubBadge() {
+            const badge = document.getElementById('githubSyncBadge');
+            if (ghConfig && ghConfig.owner && ghConfig.repo && ghConfig.token) {
+                badge.className = 'text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 text-white font-medium flex items-center gap-1.5';
+                badge.innerHTML = `<i class="fa-brands fa-github text-emerald-400"></i> GitHub Auto-Save: ${ghConfig.owner}/${ghConfig.repo}`;
+            } else {
+                badge.className = 'text-[11px] px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 border border-amber-200 font-medium flex items-center gap-1.5';
+                badge.innerHTML = `<i class="fa-brands fa-github"></i> GitHub Auto-Save: Belum Diatur`;
+            }
+        }
+
+        async function saveConfiguration() {
+            webAppUrl = document.getElementById('webAppUrlInput').value.trim();
+            localStorage.setItem('kas_webapp_url', webAppUrl);
+
+            ghConfig = {
+                owner: document.getElementById('ghOwnerInput').value.trim(),
+                repo: document.getElementById('ghRepoInput').value.trim(),
+                branch: document.getElementById('ghBranchInput').value.trim() || 'main',
+                token: document.getElementById('ghTokenInput').value.trim()
+            };
+            localStorage.setItem('paroki_gh_config', JSON.stringify(ghConfig));
+            updateGithubBadge();
+            toggleModal('configModal');
+
+            showToast('Menyimpan konfigurasi & menyinkronkan data...', 'info');
+            await postToAppsScript({ action: 'saveConfig', config: ghConfig });
+            await pushUsersToCloudAndGithub();
+            await pushTransactionsBackupToGithub();
+            await syncAllFromCloud();
+        }
+
+        // ============================================================
+        // SINKRONISASI CLOUD (GOOGLE SPREADSHEET + GITHUB REPOSITORY)
+        // ============================================================
+        async function syncAllFromCloud(silent = false) {
+            if (!webAppUrl) return;
+            const btnSync = document.getElementById('btnSync');
+            btnSync.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyinkronkan...';
+
+            try {
+                const res = await fetch(webAppUrl + '?t=' + Date.now());
+                const data = await res.json();
+
+                if (data && data.status === 'success') {
+                    if (data.config && data.config.owner && data.config.repo && data.config.token) {
+                        ghConfig = {
+                            owner: data.config.owner,
+                            repo: data.config.repo,
+                            branch: data.config.branch || 'main',
+                            token: data.config.token
+                        };
+                        localStorage.setItem('paroki_gh_config', JSON.stringify(ghConfig));
+                        updateGithubBadge();
+                    }
+
+                    if (Array.isArray(data.users) && data.users.length > 0) {
+                        accounts = data.users;
+                        localStorage.setItem('paroki_accounts', JSON.stringify(accounts));
+                        if (currentUser) {
+                            const updatedSelf = accounts.find(a => a.id === currentUser.id);
+                            if (updatedSelf) {
+                                currentUser = updatedSelf;
+                                document.getElementById('headerUnitTitle').innerText = currentUser.nama;
+                            }
+                            if (currentUser.role === 'master_admin') populateUnitDropdowns();
+                        }
+                    } else if (currentUser && currentUser.role === 'master_admin') {
+                        await pushUsersToCloudAndGithub(null, true);
+                    }
+
+                    if (Array.isArray(data.transactions)) {
+                        transactions = data.transactions;
+                        localStorage.setItem('paroki_transactions', JSON.stringify(transactions));
+                    }
+
+                    applyFilters();
+                    renderUsersTable();
+                    if (!silent) showToast('Data berhasil disinkronkan dari Google Spreadsheet!', 'success');
+                }
+            } catch (err) {
+                console.error(err);
+                if (!silent) showToast('Gagal memuat dari Spreadsheet. Periksa URL Apps Script.', 'error');
+            } finally {
+                btnSync.innerHTML = '<i class="fa-solid fa-rotate"></i> Muat Ulang Data';
+            }
+        }
+
+        async function postToAppsScript(payload) {
+            if (!webAppUrl) return;
+            try {
+                await fetch(webAppUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+            } catch (e) {
+                console.error('Apps Script POST error:', e);
+            }
+        }
+
+        async function commitFileToGitHub(filePath, contentString, commitMessage) {
+            if (!ghConfig || !ghConfig.owner || !ghConfig.repo || !ghConfig.token) return false;
+
+            const apiUrl = `https://api.github.com/repos/${ghConfig.owner}/${ghConfig.repo}/contents/${filePath}`;
+            const headers = {
+                'Authorization': `Bearer ${ghConfig.token}`,
+                'Accept': 'application/vnd.github+json',
+                'Content-Type': 'application/json'
+            };
+
+            try {
+                let sha = null;
+                const getRes = await fetch(`${apiUrl}?ref=${ghConfig.branch || 'main'}`, { headers });
+                if (getRes.ok) {
+                    const fileInfo = await getRes.json();
+                    sha = fileInfo.sha;
+                }
+
+                const base64Content = btoa(unescape(encodeURIComponent(contentString)));
+
+                const body = {
+                    message: commitMessage,
+                    content: base64Content,
+                    branch: ghConfig.branch || 'main'
+                };
+                if (sha) body.sha = sha;
+
+                const putRes = await fetch(apiUrl, {
+                    method: 'PUT',
+                    headers,
+                    body: JSON.stringify(body)
+                });
+
+                return putRes.ok;
+            } catch (err) {
+                console.error('GitHub API error:', err);
+                return false;
+            }
+        }
+
+        async function pushUsersToCloudAndGithub(renamedUnit = null, silent = false) {
+            localStorage.setItem('paroki_accounts', JSON.stringify(accounts));
+
+            await postToAppsScript({
+                action: 'syncUsers',
+                accounts: accounts,
+                renamedUnit: renamedUnit
+            });
+
+            const jsonPayload = JSON.stringify({
+                updatedAt: new Date().toISOString(),
+                accounts: accounts
+            }, null, 2);
+
+            const ghOk = await commitFileToGitHub(
+                'users.json',
+                jsonPayload,
+                `Auto-update data wilayah rohani & akun (${new Date().toLocaleString('id-ID')})`
+            );
+
+            if (!silent) {
+                if (ghOk) {
+                    showToast('Tersimpan otomatis di Google Spreadsheet & GitHub!', 'success');
+                } else {
+                    showToast('Tersimpan di Google Spreadsheet! (Atur Token GitHub untuk auto-commit repo)', 'success');
+                }
+            }
+        }
+
+        async function pushTransactionsBackupToGithub() {
+            const jsonPayload = JSON.stringify({
+                updatedAt: new Date().toISOString(),
+                totalTransactions: transactions.length,
+                transactions: transactions
+            }, null, 2);
+
+            await commitFileToGitHub(
+                'data-kas.json',
+                jsonPayload,
+                `Auto-sync laporan kas (${new Date().toLocaleString('id-ID')})`
+            );
+        }
+
+        // ============================================================
+        // TRANSAKSI KAS (TAMBAH, EDIT, HAPUS, RENDER)
+        // ============================================================
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+            const btnSubmit = document.getElementById('btnSubmitForm');
+            btnSubmit.disabled = true;
+            btnSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
+
+            let targetUnitId = currentUser.id;
+            let targetUnitNama = currentUser.nama;
+
+            if (currentUser.role === 'master_admin') {
+                targetUnitId = document.getElementById('inputTargetUnit').value;
+                const unitObj = accounts.find(a => a.id === targetUnitId);
+                targetUnitNama = unitObj ? unitObj.nama : targetUnitId;
+            }
+
+            const tanggal = document.getElementById('inputTanggal').value;
+            const jenis = document.querySelector('input[name="jenis"]:checked').value;
+            const kategori = document.getElementById('inputKategori').value;
+            const nominal = parseFloat(document.getElementById('inputNominal').value) || 0;
+            const catatan = document.getElementById('inputCatatan').value.trim();
+
+            const newTx = {
+                id: 'TX-' + Date.now(),
+                unitId: targetUnitId,
+                namaUnit: targetUnitNama,
+                tanggal: tanggal,
+                kategori: kategori,
+                jenis: jenis,
+                uangMasuk: jenis === 'Uang Masuk' ? nominal : 0,
+                uangKeluar: jenis === 'Uang Keluar' ? nominal : 0,
+                catatan: catatan
+            };
+
+            transactions.push(newTx);
+            localStorage.setItem('paroki_transactions', JSON.stringify(transactions));
+            applyFilters();
+
+            await postToAppsScript({ action: 'addTransaction', data: newTx });
+            await pushTransactionsBackupToGithub();
+
+            document.getElementById('txForm').reset();
+            document.getElementById('inputTanggal').valueAsDate = new Date();
+            if (currentUser.role === 'master_admin' && selectedAdminUnitId !== 'ALL') {
+                document.getElementById('inputTargetUnit').value = selectedAdminUnitId;
+            }
+            updateCategoryOptions();
+
+            btnSubmit.disabled = false;
+            btnSubmit.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Simpan Transaksi';
+            showToast('Transaksi berhasil disimpan ke Spreadsheet & GitHub!', 'success');
+        }
+
+        function openEditTxModal(txId) {
+            const tx = transactions.find(t => String(t.id) === String(txId));
+            if (!tx) return;
+
+            document.getElementById('editTxId').value = tx.id;
+            const editUnitSel = document.getElementById('editTxUnit');
+            if (currentUser.role === 'master_admin') {
+                editUnitSel.disabled = false;
+                editUnitSel.value = tx.unitId;
+            } else {
+                editUnitSel.innerHTML = `<option value="${currentUser.id}">${currentUser.nama}</option>`;
+                editUnitSel.disabled = true;
+            }
+
+            document.getElementById('editTxTanggal').value = tx.tanggal;
+            document.getElementById('editTxJenis').value = tx.jenis;
+            updateEditTxCategories(tx.kategori);
+            document.getElementById('editTxNominal').value = tx.jenis === 'Uang Masuk' ? tx.uangMasuk : tx.uangKeluar;
+            document.getElementById('editTxCatatan').value = tx.catatan || '';
+
+            toggleModal('editTxModal');
+        }
+
+        function updateEditTxCategories(selectedCat = '') {
+            const jenis = document.getElementById('editTxJenis').value;
+            const sel = document.getElementById('editTxKategori');
+            sel.innerHTML = '';
+            const list = jenis === 'Uang Masuk' ? categories.masuk : categories.keluar;
+            list.forEach(k => {
+                sel.add(new Option(k, k));
+            });
+            if (selectedCat && list.includes(selectedCat)) sel.value = selectedCat;
+        }
+
+        async function saveEditedTransaction(e) {
+            e.preventDefault();
+            const txId = document.getElementById('editTxId').value;
+            const idx = transactions.findIndex(t => String(t.id) === String(txId));
+            if (idx === -1) return;
+
+            const unitId = document.getElementById('editTxUnit').value;
+            const unitObj = accounts.find(a => a.id === unitId);
+            const jenis = document.getElementById('editTxJenis').value;
+            const nominal = parseFloat(document.getElementById('editTxNominal').value) || 0;
+
+            const updatedTx = {
+                ...transactions[idx],
+                unitId: unitId,
+                namaUnit: unitObj ? unitObj.nama : transactions[idx].namaUnit,
+                tanggal: document.getElementById('editTxTanggal').value,
+                jenis: jenis,
+                kategori: document.getElementById('editTxKategori').value,
+                uangMasuk: jenis === 'Uang Masuk' ? nominal : 0,
+                uangKeluar: jenis === 'Uang Keluar' ? nominal : 0,
+                catatan: document.getElementById('editTxCatatan').value.trim()
+            };
+
+            transactions[idx] = updatedTx;
+            localStorage.setItem('paroki_transactions', JSON.stringify(transactions));
+            toggleModal('editTxModal');
+            applyFilters();
+
+            await postToAppsScript({ action: 'updateTransaction', data: updatedTx });
+            await pushTransactionsBackupToGithub();
+            showToast('Perubahan laporan berhasil disimpan ke Spreadsheet & GitHub!', 'success');
+        }
+
+        async function deleteTransaction(id) {
+            if (!confirm('Hapus transaksi ini dari laporan kas?')) return;
+            transactions = transactions.filter(t => String(t.id) !== String(id));
+            localStorage.setItem('paroki_transactions', JSON.stringify(transactions));
+            applyFilters();
+
+            await postToAppsScript({ action: 'deleteTransaction', id: id });
+            await pushTransactionsBackupToGithub();
+            showToast('Transaksi dihapus & disinkronkan!', 'info');
+        }
+
+        function formatRp(val) {
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(val);
+        }
+
+        function applyFilters() {
+            if (!currentUser) return;
+            const searchValue = document.getElementById('filterSearch').value.toLowerCase();
+            const jenisValue = document.getElementById('filterJenis').value;
+            const kategoriValue = document.getElementById('filterKategori').value;
+
+            const showUnitCol = currentUser.role === 'master_admin' && selectedAdminUnitId === 'ALL';
+            document.getElementById('thUnitCol').classList.toggle('hidden', !showUnitCol);
+
+            filteredTransactions = transactions.filter(t => {
+                if (currentUser.role !== 'master_admin') {
+                    if (t.unitId !== currentUser.id) return false;
+                } else if (selectedAdminUnitId !== 'ALL') {
+                    if (t.unitId !== selectedAdminUnitId) return false;
+                }
+
+                const matchSearch = (t.catatan || '').toLowerCase().includes(searchValue) ||
+                                    (t.kategori || '').toLowerCase().includes(searchValue) ||
+                                    (t.namaUnit || '').toLowerCase().includes(searchValue);
+                const matchJenis = jenisValue === 'ALL' || t.jenis === jenisValue;
+                const matchKategori = kategoriValue === 'ALL' || t.kategori === kategoriValue;
+
+                return matchSearch && matchJenis && matchKategori;
+            });
+
+            renderTable(showUnitCol);
+            calculateSummary();
+        }
+
+        function renderTable(showUnitCol = false) {
+            const tbody = document.getElementById('tableBody');
+            const emptyState = document.getElementById('emptyState');
+            tbody.innerHTML = '';
+
+            if (filteredTransactions.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            filteredTransactions.forEach((item, index) => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition border-b border-slate-100';
+
+                const isMasuk = item.jenis === 'Uang Masuk';
+                const badgeClass = isMasuk
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-rose-50 text-rose-700 border-rose-200';
+
+                tr.innerHTML = `
+                    <td class="py-3 px-3 text-center font-medium text-slate-400">${index + 1}</td>
+                    ${showUnitCol ? `<td class="py-3 px-3 font-semibold text-indigo-700 whitespace-nowrap">${item.namaUnit || '-'}</td>` : ''}
+                    <td class="py-3 px-3 font-medium whitespace-nowrap">${item.tanggal}</td>
+                    <td class="py-3 px-3"><span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-[11px] font-medium">${item.kategori}</span></td>
+                    <td class="py-3 px-3">
+                        <span class="inline-flex items-center gap-1 border px-2 py-0.5 rounded-full text-[10px] font-semibold ${badgeClass}">
+                            <i class="fa-solid ${isMasuk ? 'fa-arrow-down' : 'fa-arrow-up'}"></i> ${item.jenis}
+                        </span>
+                    </td>
+                    <td class="py-3 px-3 text-right font-semibold ${item.uangMasuk > 0 ? 'text-emerald-600' : 'text-slate-300'}">
+                        ${item.uangMasuk > 0 ? formatRp(item.uangMasuk) : '-'}
+                    </td>
+                    <td class="py-3 px-3 text-right font-semibold ${item.uangKeluar > 0 ? 'text-rose-600' : 'text-slate-300'}">
+                        ${item.uangKeluar > 0 ? formatRp(item.uangKeluar) : '-'}
+                    </td>
+                    <td class="py-3 px-3 text-slate-600 max-w-xs truncate" title="${item.catatan || ''}">${item.catatan || '-'}</td>
+                    <td class="py-3 px-3 text-center whitespace-nowrap">
+                        <button onclick="openEditTxModal('${item.id}')" title="Edit Transaksi" class="text-slate-400 hover:text-indigo-600 transition p-1">
+                            <i class="fa-regular fa-pen-to-square"></i>
+                        </button>
+                        <button onclick="deleteTransaction('${item.id}')" title="Hapus Transaksi" class="text-slate-400 hover:text-rose-600 transition p-1">
+                            <i class="fa-regular fa-trash-can"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function calculateSummary() {
+            let totalMasuk = 0;
+            let totalKeluar = 0;
+            let countMasuk = 0;
+            let countKeluar = 0;
+
+            filteredTransactions.forEach(t => {
+                totalMasuk += Number(t.uangMasuk) || 0;
+                totalKeluar += Number(t.uangKeluar) || 0;
+                if (t.jenis === 'Uang Masuk') countMasuk++;
+                if (t.jenis === 'Uang Keluar') countKeluar++;
+            });
+
+            const saldo = totalMasuk - totalKeluar;
+            document.getElementById('cardTotalMasuk').innerText = formatRp(totalMasuk);
+            document.getElementById('cardTotalKeluar').innerText = formatRp(totalKeluar);
+            document.getElementById('cardSaldo').innerText = formatRp(saldo);
+            document.getElementById('countMasuk').innerText = countMasuk;
+            document.getElementById('countKeluar').innerText = countKeluar;
+
+            const saldoStatus = document.getElementById('saldoStatus');
+            if (saldo > 0) {
+                saldoStatus.innerText = 'Surplus (Kas Positif)';
+                saldoStatus.className = 'text-xs text-emerald-600 mt-1 font-medium';
+            } else if (saldo < 0) {
+                saldoStatus.innerText = 'Defisit (Kas Negatif)';
+                saldoStatus.className = 'text-xs text-rose-600 mt-1 font-medium';
+            } else {
+                saldoStatus.innerText = 'Kondisi Seimbang';
+                saldoStatus.className = 'text-xs text-slate-400 mt-1';
+            }
+        }
+
+        // ============================================================
+        // MASTER ADMIN: KELOLA NAMA WILAYAH ROHANI, USERNAME & PASSWORD
+        // ============================================================
+        function renderUsersTable() {
+            if (!currentUser || currentUser.role !== 'master_admin') return;
+            const tbody = document.getElementById('usersTableBody');
+            const query = (document.getElementById('searchUserInput').value || '').toLowerCase();
+            tbody.innerHTML = '';
+
+            const filteredAcc = accounts.filter(a =>
+                a.nama.toLowerCase().includes(query) ||
+                a.user.toLowerCase().includes(query) ||
+                a.id.toLowerCase().includes(query)
+            );
+
+            filteredAcc.forEach((acc, idx) => {
+                const isMaster = acc.role === 'master_admin';
+                const tr = document.createElement('tr');
+                tr.className = isMaster ? 'bg-amber-50/60 hover:bg-amber-50' : 'hover:bg-slate-50';
+                tr.innerHTML = `
+                    <td class="py-3 px-4 text-center font-medium text-slate-400">${idx + 1}</td>
+                    <td class="py-3 px-4 font-mono text-[11px] text-slate-500">${acc.id}</td>
+                    <td class="py-3 px-4 font-bold text-slate-800">${acc.nama}</td>
+                    <td class="py-3 px-4 font-mono text-indigo-700 font-semibold">${acc.user}</td>
+                    <td class="py-3 px-4 font-mono text-slate-600">${acc.password}</td>
+                    <td class="py-3 px-4">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${isMaster ? 'bg-amber-200 text-amber-900' : 'bg-slate-100 text-slate-700'}">
+                            ${isMaster ? 'Master Admin' : 'Unit / Wilayah'}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4 text-center whitespace-nowrap">
+                        <button onclick="openEditUserModal('${acc.id}')" class="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg font-semibold transition inline-flex items-center gap-1">
+                            <i class="fa-solid fa-pen"></i> Edit
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function openEditUserModal(accId) {
+            if (currentUser.role !== 'master_admin') return;
+            const acc = accounts.find(a => a.id === accId);
+            if (!acc) return;
+
+            document.getElementById('editUserModalTitle').innerHTML = '<i class="fa-solid fa-user-pen"></i> Edit Wilayah Rohani & Akun';
+            document.getElementById('editAccountMode').value = 'edit';
+            document.getElementById('editAccountId').value = acc.id;
+            document.getElementById('editAccountNama').value = acc.nama;
+            document.getElementById('editAccountUser').value = acc.user;
+            document.getElementById('editAccountPass').value = acc.password;
+            toggleModal('editUserModal');
+        }
+
+        function openAddUnitModal() {
+            if (currentUser.role !== 'master_admin') return;
+            document.getElementById('editUserModalTitle').innerHTML = '<i class="fa-solid fa-plus-circle"></i> Tambah Wilayah Rohani / Kelompok Baru';
+            document.getElementById('editAccountMode').value = 'add';
+            document.getElementById('editAccountId').value = 'UNIT_' + String(accounts.length).padStart(2, '0');
+            document.getElementById('editAccountNama').value = '';
+            document.getElementById('editAccountUser').value = '';
+            document.getElementById('editAccountPass').value = 'Admin123';
+            toggleModal('editUserModal');
+        }
+
+        async function saveUserChanges(e) {
+            e.preventDefault();
+            if (currentUser.role !== 'master_admin') return;
+
+            const mode = document.getElementById('editAccountMode').value;
+            const accId = document.getElementById('editAccountId').value;
+            const newNama = document.getElementById('editAccountNama').value.trim();
+            const newUser = document.getElementById('editAccountUser').value.trim();
+            const newPass = document.getElementById('editAccountPass').value.trim();
+
+            const dup = accounts.find(a => a.user.toLowerCase() === newUser.toLowerCase() && a.id !== accId);
+            if (dup) {
+                showToast('Username sudah digunakan oleh unit lain!', 'error');
+                return;
+            }
+
+            let renamedUnit = null;
+
+            if (mode === 'add') {
+                accounts.push({
+                    id: accId,
+                    nama: newNama,
+                    user: newUser,
+                    password: newPass,
+                    role: 'user'
+                });
+            } else {
+                const idx = accounts.findIndex(a => a.id === accId);
+                if (idx !== -1) {
+                    const oldNama = accounts[idx].nama;
+                    accounts[idx].nama = newNama;
+                    accounts[idx].user = newUser;
+                    accounts[idx].password = newPass;
+
+                    if (oldNama !== newNama) {
+                        renamedUnit = { unitId: accId, nama: newNama };
+                        transactions.forEach(t => {
+                            if (t.unitId === accId) t.namaUnit = newNama;
+                        });
+                        localStorage.setItem('paroki_transactions', JSON.stringify(transactions));
+                    }
+
+                    if (currentUser.id === accId) {
+                        currentUser = accounts[idx];
+                        document.getElementById('headerUnitTitle').innerText = currentUser.nama;
+                    }
+                }
+            }
+
+            toggleModal('editUserModal');
+            populateUnitDropdowns();
+            renderUsersTable();
+            applyFilters();
+
+            await pushUsersToCloudAndGithub(renamedUnit, false);
+        }
+
+        function exportToExcel() {
+            if (filteredTransactions.length === 0) {
+                showToast('Tidak ada data untuk diexport!', 'error');
+                return;
+            }
+
+            const excelData = filteredTransactions.map((item, index) => ({
+                'No': index + 1,
+                'Wilayah / Kelompok': item.namaUnit || currentUser.nama,
+                'Tanggal': item.tanggal,
+                'Kategori': item.kategori,
+                'Jenis Transaksi': item.jenis,
+                'Uang Masuk (Rp)': item.uangMasuk,
+                'Uang Keluar (Rp)': item.uangKeluar,
+                'Catatan / Keterangan': item.catatan
+            }));
+
+            const worksheet = XLSX.utils.json_to_sheet(excelData);
+            worksheet['!cols'] = [
+                { wch: 6 }, { wch: 28 }, { wch: 14 }, { wch: 20 },
+                { wch: 15 }, { wch: 18 }, { wch: 18 }, { wch: 35 }
+            ];
+
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, 'Laporan Kas');
+
+            const today = new Date().toISOString().slice(0, 10);
+            const unitLabel = currentUser.role === 'master_admin' && selectedAdminUnitId === 'ALL'
+                ? 'Semua_Unit_Paroki'
+                : (currentUser.nama.replace(/[^a-zA-Z0-9]/g, '_'));
+            XLSX.writeFile(workbook, `Laporan_Kas_${unitLabel}_${today}.xlsx`);
+            showToast('Laporan Excel berhasil diunduh!', 'success');
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+            const toastIcon = document.getElementById('toastIcon');
+
+            toastMessage.innerText = message;
+            if (type === 'success') toastIcon.className = 'fa-solid fa-circle-check text-emerald-400 text-base';
+            else if (type === 'error') toastIcon.className = 'fa-solid fa-circle-xmark text-rose-400 text-base';
+            else toastIcon.className = 'fa-solid fa-circle-info text-sky-400 text-base';
+
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3800);
+        }
+    </script>
+</body>
+</html>
