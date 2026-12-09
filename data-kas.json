@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-09T18:53:33.426Z",
-  "totalTransactions": 3,
+  "updatedAt": "2026-12-09T19:01:53.265Z",
+  "totalTransactions": 4,
   "transactions": [
     {
       "id": "TX-1796838941756",
@@ -18,23 +18,36 @@
       "id": "TX-1796842178107",
       "unitId": "UNIT_01",
       "namaUnit": "KBK UNIT 1",
-      "tanggal": "2026-12-09",
+      "tanggal": "Wed Dec 09",
       "kategori": "Lotrey",
       "jenis": "Uang Masuk",
       "uangMasuk": 175000,
       "uangKeluar": 0,
-      "catatan": "lotrey ibadah rutin"
+      "catatan": "lotrey ibadah rutin",
+      "updatedAt": "2026-12-09T18:49:40.356Z"
     },
     {
       "id": "TX-1796842411319",
       "unitId": "UNIT_36",
       "namaUnit": "WR. Sta. Alena",
-      "tanggal": "2026-12-09",
+      "tanggal": "Wed Dec 09",
       "kategori": "Pembelian",
       "jenis": "Uang Keluar",
       "uangMasuk": 0,
       "uangKeluar": 5700,
-      "catatan": "Beli lilin"
+      "catatan": "Beli lilin",
+      "updatedAt": "2026-12-09T18:53:33.582Z"
+    },
+    {
+      "id": "TX-1796842910688",
+      "unitId": "UNIT_01",
+      "namaUnit": "KBK UNIT 1",
+      "tanggal": "2026-12-09",
+      "kategori": "Transportasi",
+      "jenis": "Uang Keluar",
+      "uangMasuk": 0,
+      "uangKeluar": 50000,
+      "catatan": "trasport"
     }
   ]
 }
