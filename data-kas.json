@@ -1,17 +1,29 @@
 {
-  "updatedAt": "2026-12-09T17:55:44.008Z",
-  "totalTransactions": 1,
+  "updatedAt": "2026-12-09T18:49:42.535Z",
+  "totalTransactions": 2,
   "transactions": [
     {
       "id": "TX-1796838941756",
       "unitId": "UNIT_36",
       "namaUnit": "WR. Sta. Alena",
-      "tanggal": "2026-12-09",
+      "tanggal": "Wed Dec 09",
       "kategori": "Derma",
       "jenis": "Uang Masuk",
       "uangMasuk": 150000,
       "uangKeluar": 0,
-      "catatan": "DERMA KEL"
+      "catatan": "DERMA KEL",
+      "updatedAt": "2026-12-09T17:55:44.091Z"
+    },
+    {
+      "id": "TX-1796842178107",
+      "unitId": "UNIT_01",
+      "namaUnit": "KBK UNIT 1",
+      "tanggal": "2026-12-09",
+      "kategori": "Lotrey",
+      "jenis": "Uang Masuk",
+      "uangMasuk": 175000,
+      "uangKeluar": 0,
+      "catatan": "lotrey ibadah rutin"
     }
   ]
 }
