@@ -60,17 +60,24 @@
                         <span>Ingat sesi login saya</span>
                     </label>
                     <span id="loginSyncStatus" class="text-[11px] text-indigo-600 font-medium">
-                        <i class="fa-solid fa-circle-notch fa-spin"></i> Sinkron akun...
+                        <i class="fa-solid fa-circle-notch fa-spin"></i> Memuat akun GitHub...
                     </span>
                 </div>
 
-                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg text-sm shadow-md transition flex items-center justify-center gap-2 mt-2">
+                <button type="submit" id="btnLoginSubmit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg text-sm shadow-md transition flex items-center justify-center gap-2 mt-2">
                     <i class="fa-solid fa-right-to-bracket"></i> Masuk ke Laporan Kas
                 </button>
 
-                <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 text-[11px] text-slate-500 space-y-1">
-                    <p class="font-semibold text-slate-700"><i class="fa-solid fa-shield-halved text-indigo-600"></i> Informasi Akses:</p>
-                    <p>Gunakan username & password sesuai Wilayah Rohani atau Kelompok Kategorial masing-masing. Hubungi Master Admin jika lupa password.</p>
+                <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 text-[11px] text-slate-500 space-y-1.5">
+                    <p class="font-semibold text-slate-700"><i class="fa-brands fa-github text-slate-800"></i> Autentikasi Database GitHub:</p>
+                    <p>Data akun dan password tersimpan aman di file <code>users.json</code> pada repositori GitHub (tidak tertanam di kode HTML).</p>
+                    <div id="offlineFallbackBox" class="hidden pt-1 border-t border-slate-200 flex items-center justify-between gap-2">
+                        <span class="text-amber-700 font-medium">File <code>users.json</code> belum terbaca?</span>
+                        <label class="cursor-pointer bg-indigo-100 hover:bg-indigo-200 text-indigo-800 px-2.5 py-1 rounded font-semibold">
+                            Muat users.json
+                            <input type="file" accept=".json" onchange="handleManualUsersJsonUpload(event)" class="hidden">
+                        </label>
+                    </div>
                 </div>
             </form>
         </div>
@@ -128,8 +135,8 @@
                     <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
                 </span>
                 <div>
-                    <p id="statusText" class="text-sm font-semibold text-emerald-800">Terkoneksi ke Cloud (Spreadsheet & GitHub)</p>
-                    <p id="statusSubtext" class="text-xs text-emerald-600">Semua perubahan otomatis tersimpan ke Google Spreadsheet & GitHub.</p>
+                    <p id="statusText" class="text-sm font-semibold text-emerald-800">Terkoneksi ke Cloud (GitHub & Google Spreadsheet)</p>
+                    <p id="statusSubtext" class="text-xs text-emerald-600">Semua user, password, dan transaksi tersimpan otomatis di GitHub & Spreadsheet.</p>
                 </div>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
@@ -319,15 +326,18 @@
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-slate-100">
                     <div>
                         <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
-                            <i class="fa-solid fa-users-gear text-indigo-600"></i> Manajemen Akun & Nama Wilayah Rohani
+                            <i class="fa-solid fa-users-gear text-indigo-600"></i> Manajemen Akun & Nama Wilayah Rohani (GitHub <code>users.json</code>)
                         </h2>
-                        <p class="text-xs text-slate-500 mt-0.5">Hanya Master Admin yang dapat mengubah nama Wilayah Rohani/Kelompok, username, dan password. Setiap perubahan otomatis tersimpan ke Google Spreadsheet & GitHub.</p>
+                        <p class="text-xs text-slate-500 mt-0.5">Seluruh user dan password disimpan langsung ke file <code>users.json</code> di repositori GitHub dan Google Spreadsheet tanpa tertanam di HTML.</p>
                     </div>
-                    <div class="flex items-center gap-2 w-full sm:w-auto">
+                    <div class="flex items-center gap-2 w-full sm:w-auto flex-wrap">
                         <div class="relative flex-1 sm:w-64">
                             <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
                             <input type="text" id="searchUserInput" oninput="renderUsersTable()" placeholder="Cari wilayah atau username..." class="w-full pl-8 pr-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                         </div>
+                        <button onclick="downloadUsersJsonBackup()" class="bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold px-3 py-2 rounded-lg shadow-sm flex items-center gap-1.5 whitespace-nowrap">
+                            <i class="fa-solid fa-download"></i> Unduh users.json
+                        </button>
                         <button onclick="openAddUnitModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg shadow-sm flex items-center gap-1.5 whitespace-nowrap">
                             <i class="fa-solid fa-plus"></i> Tambah Unit
                         </button>
@@ -416,22 +426,22 @@
                 <input type="hidden" id="editAccountId">
                 <div>
                     <label class="block font-semibold text-slate-700 mb-1">Nama Wilayah Rohani / Kelompok Kategorial</label>
-                    <input type="text" id="editAccountNama" required placeholder="Contoh: WR. Sta. Alena" class="w-full border border-slate-300 rounded-lg p-2.5 font-medium">
+                    <input type="text" id="editAccountNama" required placeholder="Contoh: WR. St. Petrus" class="w-full border border-slate-300 rounded-lg p-2.5 font-medium">
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 mb-1">Username Login</label>
-                    <input type="text" id="editAccountUser" required placeholder="Tanpa spasi, misal: Alena" class="w-full border border-slate-300 rounded-lg p-2.5 font-mono">
+                    <input type="text" id="editAccountUser" required placeholder="Tanpa spasi" class="w-full border border-slate-300 rounded-lg p-2.5 font-mono">
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 mb-1">Password Login</label>
                     <input type="text" id="editAccountPass" required placeholder="Masukkan password baru" class="w-full border border-slate-300 rounded-lg p-2.5 font-mono">
                 </div>
                 <div class="bg-amber-50 border border-amber-200 rounded-lg p-3 text-[11px] text-amber-800">
-                    <i class="fa-solid fa-circle-info"></i> Perubahan akan otomatis memperbarui nama unit di laporan kas serta tersimpan ke Google Spreadsheet dan GitHub.
+                    <i class="fa-solid fa-circle-info"></i> Perubahan akan otomatis disimpan ke file <code>users.json</code> di repositori GitHub dan Google Spreadsheet.
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" onclick="toggleModal('editUserModal')" class="px-4 py-2 border border-slate-300 rounded-lg text-slate-600 font-medium">Batal</button>
-                    <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-semibold">Simpan & Auto-Sync</button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-semibold">Simpan & Commit ke GitHub</button>
                 </div>
             </form>
         </div>
@@ -442,30 +452,18 @@
         <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
             <div class="bg-indigo-700 px-6 py-4 text-white flex justify-between items-center">
                 <h3 class="font-bold text-base flex items-center gap-2">
-                    <i class="fa-solid fa-cloud-arrow-up"></i> Pengaturan Auto-Save (Google Spreadsheet & GitHub)
+                    <i class="fa-solid fa-cloud-arrow-up"></i> Pengaturan Auto-Save (GitHub & Google Spreadsheet)
                 </h3>
                 <button onclick="toggleModal('configModal')" class="text-white hover:text-indigo-200 text-xl font-bold">&times;</button>
             </div>
             
             <div class="p-6 overflow-y-auto space-y-5 text-xs text-slate-600 leading-relaxed">
-                <!-- Google Spreadsheet Config -->
-                <div class="space-y-2">
-                    <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2">
-                        <i class="fa-solid fa-table text-emerald-600"></i> 1. Koneksi Google Spreadsheet (Apps Script)
-                    </h4>
-                    <label class="block font-semibold text-slate-700">Web App Deployment URL:</label>
-                    <input type="url" id="webAppUrlInput" placeholder="https://script.google.com/macros/s/.../exec" class="w-full border border-slate-300 rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-indigo-500 font-mono">
-                    <p class="text-[11px] text-slate-500">Pastikan kode <code>Code.gs</code> terbaru sudah di-deploy dengan akses <strong>"Anyone"</strong>.</p>
-                </div>
-
-                <hr class="border-slate-200">
-
                 <!-- GitHub Auto-Commit Config -->
                 <div class="space-y-3">
                     <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2">
-                        <i class="fa-brands fa-github text-slate-900"></i> 2. Koneksi Auto-Save ke Repositori GitHub
+                        <i class="fa-brands fa-github text-slate-900"></i> 1. Koneksi Penyimpanan Utama di Repositori GitHub
                     </h4>
-                    <p class="text-[11px] text-slate-500">Isi detail repositori GitHub Anda agar setiap perubahan akun (<code>users.json</code>) dan laporan kas (<code>data-kas.json</code>) otomatis di-commit ke GitHub.</p>
+                    <p class="text-[11px] text-slate-500">Semua user dan password disimpan di <code>users.json</code> pada repositori GitHub ini. Isi detail repositori Anda agar setiap perubahan otomatis di-commit ke GitHub.</p>
                     
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
@@ -487,6 +485,18 @@
                         <input type="password" id="ghTokenInput" placeholder="github_pat_... atau ghp_..." class="w-full border border-slate-300 rounded-lg p-2.5 text-xs font-mono">
                         <p class="text-[11px] text-slate-400 mt-1">Token memerlukan izin <strong>Contents: Read and write</strong> pada repositori di atas.</p>
                     </div>
+                </div>
+
+                <hr class="border-slate-200">
+
+                <!-- Google Spreadsheet Config -->
+                <div class="space-y-2">
+                    <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-table text-emerald-600"></i> 2. Koneksi Google Spreadsheet (Apps Script)
+                    </h4>
+                    <label class="block font-semibold text-slate-700">Web App Deployment URL:</label>
+                    <input type="url" id="webAppUrlInput" placeholder="https://script.google.com/macros/s/.../exec" class="w-full border border-slate-300 rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-indigo-500 font-mono">
+                    <p class="text-[11px] text-slate-500">Pastikan kode <code>Code.gs</code> terbaru sudah di-deploy dengan akses <strong>"Anyone"</strong>.</p>
                 </div>
             </div>
 
@@ -511,9 +521,9 @@
 
         const DEFAULT_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzZ4AO3gUceVFco2ZFMSvrtLdg-gdFeyNv3IP5Ccifl7_HnNZICRfv8jNp0CdvLgiUT9g/exec';
 
-        const EMBEDDED_ACCOUNTS = [{"id": "MASTER_ADMIN", "nama": "Master Admin Paroki Roh Kudus", "user": "masteradmin", "password": "MasterParoki2026!", "role": "master_admin"}, {"id": "UNIT_01", "nama": "KBK UNIT 1", "user": "UNIT1", "password": "Admin123", "role": "user"}, {"id": "UNIT_02", "nama": "KBK UNIT 2", "user": "UNIT2", "password": "Admin123", "role": "user"}, {"id": "UNIT_03", "nama": "KBK UNIT 3", "user": "UNIT3", "password": "Admin123", "role": "user"}, {"id": "UNIT_04", "nama": "KBK UNIT 4", "user": "UNIT4", "password": "Admin123", "role": "user"}, {"id": "UNIT_05", "nama": "KBK UNIT 5", "user": "UNIT5", "password": "Admin123", "role": "user"}, {"id": "UNIT_06", "nama": "KIK", "user": "KIK", "password": "Admin123", "role": "user"}, {"id": "UNIT_07", "nama": "Lansia", "user": "Lansia", "password": "Admin123", "role": "user"}, {"id": "UNIT_08", "nama": "LC PAROKI", "user": "LCParoki", "password": "Admin123", "role": "user"}, {"id": "UNIT_09", "nama": "OMK", "user": "orangmuda", "password": "Admin123", "role": "user"}, {"id": "UNIT_10", "nama": "Ranting Sta. Agatha", "user": "Agatha", "password": "Admin123", "role": "user"}, {"id": "UNIT_11", "nama": "Ranting Sta. Angela", "user": "Angela", "password": "Admin123", "role": "user"}, {"id": "UNIT_12", "nama": "Ranting Sta. Elisabeth", "user": "Elisabeth", "password": "Admin123", "role": "user"}, {"id": "UNIT_13", "nama": "Ranting Sta. Florentina", "user": "Florentina", "password": "Admin123", "role": "user"}, {"id": "UNIT_14", "nama": "Ranting Sta. Katarina dari Siena", "user": "KatarinadariSiena", "password": "Admin123", "role": "user"}, {"id": "UNIT_15", "nama": "Ranting Sta. Magdalena", "user": "Magdalena", "password": "Admin123", "role": "user"}, {"id": "UNIT_16", "nama": "Ranting Sta. Margareta", "user": "Margareta", "password": "Admin123", "role": "user"}, {"id": "UNIT_17", "nama": "Ranting Sta. Maria Bunda Fatima", "user": "MariaBundaFatima", "password": "Admin123", "role": "user"}, {"id": "UNIT_18", "nama": "Ranting Sta. Regina", "user": "Regina", "password": "Admin123", "role": "user"}, {"id": "UNIT_19", "nama": "Ranting Sta. Skolastika", "user": "Skolastika", "password": "Admin123", "role": "user"}, {"id": "UNIT_20", "nama": "SEKAMI / Remaja", "user": "Remaja", "password": "Admin123", "role": "user"}, {"id": "UNIT_21", "nama": "WKRI Cabang", "user": "WKRICabang", "password": "Admin123", "role": "user"}, {"id": "UNIT_22", "nama": "WR. St. Albertus Magnus", "user": "AlbertusMagnus", "password": "Admin123", "role": "user"}, {"id": "UNIT_23", "nama": "WR. St. Aloysius Gonzaga", "user": "AloysiusGonzaga", "password": "Admin123", "role": "user"}, {"id": "UNIT_24", "nama": "WR. St. Bartolomeus Rasul", "user": "BartolomeusRasul", "password": "Admin123", "role": "user"}, {"id": "UNIT_25", "nama": "WR. St. Bonifasius", "user": "Bonifasius", "password": "Admin123", "role": "user"}, {"id": "UNIT_26", "nama": "WR. St. Fransiskus Asisi", "user": "FransiskusAsisi", "password": "Admin123", "role": "user"}, {"id": "UNIT_27", "nama": "WR. St. Gregorius Agung", "user": "GregoriusAgung", "password": "Admin123", "role": "user"}, {"id": "UNIT_28", "nama": "Wr. St. Ignatius De Loyola", "user": "IgnatiusDeLoyola", "password": "Admin123", "role": "user"}, {"id": "UNIT_29", "nama": "Wr. St. Karolus Boromeus", "user": "KarolusBoromeus", "password": "Admin123", "role": "user"}, {"id": "UNIT_30", "nama": "WR. St. Markus", "user": "Markus", "password": "Admin123", "role": "user"}, {"id": "UNIT_31", "nama": "WR. St. Mikael", "user": "Mikael", "password": "Admin123", "role": "user"}, {"id": "UNIT_32", "nama": "WR. St. Rosa de Lima", "user": "RosadeLima", "password": "Admin123", "role": "user"}, {"id": "UNIT_33", "nama": "WR. St. Yohanes Pembaptis", "user": "YohanesPembaptis", "password": "Admin123", "role": "user"}, {"id": "UNIT_34", "nama": "WR. St. Yosep", "user": "Yosep", "password": "Admin123", "role": "user"}, {"id": "UNIT_35", "nama": "WR. Sta. Agnes", "user": "Agnes", "password": "Admin123", "role": "user"}, {"id": "UNIT_36", "nama": "WR. Sta. Alena", "user": "Alena", "password": "Admin123", "role": "user"}, {"id": "UNIT_37", "nama": "Wr. Sta. Bernadeth", "user": "Bernadeth", "password": "Admin123", "role": "user"}, {"id": "UNIT_38", "nama": "WR. Sta. Caecilia", "user": "Caecilia", "password": "Admin123", "role": "user"}, {"id": "UNIT_39", "nama": "Wr. Sta. Faustina", "user": "Faustina", "password": "Admin123", "role": "user"}, {"id": "UNIT_40", "nama": "WR. Sta. Maria", "user": "Maria", "password": "Admin123", "role": "user"}, {"id": "UNIT_41", "nama": "WR. Sta. Teresa Kalkuta", "user": "TeresaKalkuta", "password": "Admin123", "role": "user"}, {"id": "UNIT_42", "nama": "WR. Sta. Ursula", "user": "Ursula", "password": "Admin123", "role": "user"}, {"id": "UNIT_43", "nama": "WR. Sta. Veronika", "user": "Veronika", "password": "Admin123", "role": "user"}];
-
-        let accounts = JSON.parse(localStorage.getItem('paroki_accounts')) || EMBEDDED_ACCOUNTS;
+        // TIDAK ADA USER ATAU PASSWORD YANG TERTANAM DI SINI
+        // Semua kredensial dimuat secara dinamis dari file users.json di GitHub
+        let accounts = [];
         let transactions = JSON.parse(localStorage.getItem('paroki_transactions')) || [];
         let filteredTransactions = [];
         let currentUser = null;
@@ -531,33 +541,108 @@
             document.getElementById('inputTanggal').valueAsDate = new Date();
             updateCategoryOptions();
             updateFilterCategories();
+            autoDetectGithubRepoFromUrl();
             updateGithubBadge();
 
-            await loadUsersFromRepoFile();
-            restoreSession();
+            // 1. Muat database user & password dari file users.json di GitHub
+            const loadedFromGithub = await loadUsersFromGithubRepo();
 
+            // 2. Sinkronisasi data dari Google Spreadsheet (termasuk config & cadangan user)
             if (webAppUrl) {
-                await syncAllFromCloud(true);
+                await syncAllFromCloud(true, !loadedFromGithub);
             }
-            document.getElementById('loginSyncStatus').innerHTML = '<i class="fa-solid fa-check-circle text-emerald-600"></i> Siap';
+
+            const statusEl = document.getElementById('loginSyncStatus');
+            if (accounts.length > 0) {
+                statusEl.innerHTML = `<i class="fa-solid fa-check-circle text-emerald-600"></i> ${accounts.length} Akun GitHub Siap`;
+                document.getElementById('offlineFallbackBox').classList.add('hidden');
+            } else {
+                statusEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-600"></i> users.json belum dimuat`;
+                document.getElementById('offlineFallbackBox').classList.remove('hidden');
+            }
+
+            // 3. Pulihkan sesi login jika ada
+            restoreSession();
         };
 
-        async function loadUsersFromRepoFile() {
+        function autoDetectGithubRepoFromUrl() {
             try {
-                const res = await fetch('./users.json?t=' + Date.now());
-                if (res.ok) {
-                    const data = await res.json();
-                    if (data && Array.isArray(data.accounts) && data.accounts.length > 0) {
-                        accounts = data.accounts;
-                        localStorage.setItem('paroki_accounts', JSON.stringify(accounts));
-                    }
+                const host = window.location.hostname; // misal: username.github.io
+                const pathParts = window.location.pathname.split('/').filter(Boolean);
+                if (host.endsWith('.github.io')) {
+                    const detectedOwner = host.replace('.github.io', '');
+                    const detectedRepo = pathParts.length > 0 ? pathParts[0] : `${detectedOwner}.github.io`;
+                    if (!ghConfig.owner) ghConfig.owner = detectedOwner;
+                    if (!ghConfig.repo) ghConfig.repo = detectedRepo;
                 }
             } catch (e) {}
         }
 
+        async function loadUsersFromGithubRepo() {
+            // Prioritas 1: Jika Token & Repo GitHub sudah diatur, baca langsung via GitHub Contents API (tanpa delay cache CDN)
+            if (ghConfig && ghConfig.owner && ghConfig.repo && ghConfig.token) {
+                try {
+                    const apiUrl = `https://api.github.com/repos/${ghConfig.owner}/${ghConfig.repo}/contents/users.json?ref=${ghConfig.branch || 'main'}`;
+                    const res = await fetch(apiUrl, {
+                        headers: {
+                            'Authorization': `Bearer ${ghConfig.token}`,
+                            'Accept': 'application/vnd.github+json'
+                        },
+                        cache: 'no-store'
+                    });
+                    if (res.ok) {
+                        const fileData = await res.json();
+                        const decodedJson = decodeURIComponent(escape(atob(fileData.content.replace(/
+/g, ''))));
+                        const parsed = JSON.parse(decodedJson);
+                        if (parsed && Array.isArray(parsed.accounts) && parsed.accounts.length > 0) {
+                            accounts = parsed.accounts;
+                            return true;
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            // Prioritas 2: Baca file ./users.json langsung dari repositori GitHub Pages
+            try {
+                const res = await fetch('./users.json?t=' + Date.now(), { cache: 'no-store' });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && Array.isArray(data.accounts) && data.accounts.length > 0) {
+                        accounts = data.accounts;
+                        return true;
+                    }
+                }
+            } catch (e) {}
+
+            return false;
+        }
+
+        function handleManualUsersJsonUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed && Array.isArray(parsed.accounts) && parsed.accounts.length > 0) {
+                        accounts = parsed.accounts;
+                        document.getElementById('loginSyncStatus').innerHTML = `<i class="fa-solid fa-check-circle text-emerald-600"></i> ${accounts.length} Akun Dimuat`;
+                        document.getElementById('offlineFallbackBox').classList.add('hidden');
+                        showToast('File users.json berhasil dimuat!', 'success');
+                    } else {
+                        showToast('Format users.json tidak valid!', 'error');
+                    }
+                } catch (err) {
+                    showToast('Gagal membaca file JSON!', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
         function restoreSession() {
             const savedUserId = localStorage.getItem('paroki_session_uid') || sessionStorage.getItem('paroki_session_uid');
-            if (savedUserId) {
+            if (savedUserId && accounts.length > 0) {
                 const found = accounts.find(a => a.id === savedUserId);
                 if (found) {
                     currentUser = found;
@@ -580,12 +665,23 @@
             }
         }
 
-        function handleLogin(e) {
+        async function handleLogin(e) {
             e.preventDefault();
             const userInput = document.getElementById('loginUser').value.trim();
             const passInput = document.getElementById('loginPass').value.trim();
             const rememberMe = document.getElementById('rememberMe').checked;
             const errorBox = document.getElementById('loginError');
+            const errorMsg = document.getElementById('loginErrorMsg');
+
+            if (accounts.length === 0) {
+                await loadUsersFromGithubRepo();
+            }
+
+            if (accounts.length === 0) {
+                errorMsg.innerText = 'Database users.json dari GitHub belum termuat. Pastikan website diakses via GitHub Pages atau muat file users.json.';
+                errorBox.classList.remove('hidden');
+                return;
+            }
 
             const matched = accounts.find(acc =>
                 acc.user.toLowerCase() === userInput.toLowerCase() &&
@@ -603,6 +699,7 @@
                 showToast(`Selamat datang, ${matched.nama}!`, 'success');
                 activateLoggedInUI();
             } else {
+                errorMsg.innerText = 'Username atau password salah!';
                 errorBox.classList.remove('hidden');
             }
         }
@@ -752,7 +849,7 @@
                 badge.innerHTML = `<i class="fa-brands fa-github text-emerald-400"></i> GitHub Auto-Save: ${ghConfig.owner}/${ghConfig.repo}`;
             } else {
                 badge.className = 'text-[11px] px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 border border-amber-200 font-medium flex items-center gap-1.5';
-                badge.innerHTML = `<i class="fa-brands fa-github"></i> GitHub Auto-Save: Belum Diatur`;
+                badge.innerHTML = `<i class="fa-brands fa-github"></i> GitHub Auto-Save: Token Belum Diatur`;
             }
         }
 
@@ -770,7 +867,7 @@
             updateGithubBadge();
             toggleModal('configModal');
 
-            showToast('Menyimpan konfigurasi & menyinkronkan data...', 'info');
+            showToast('Menyimpan konfigurasi & menyinkronkan ke GitHub...', 'info');
             await postToAppsScript({ action: 'saveConfig', config: ghConfig });
             await pushUsersToCloudAndGithub();
             await pushTransactionsBackupToGithub();
@@ -778,33 +875,43 @@
         }
 
         // ============================================================
-        // SINKRONISASI CLOUD (GOOGLE SPREADSHEET + GITHUB REPOSITORY)
+        // SINKRONISASI CLOUD (GITHUB REPOSITORY + GOOGLE SPREADSHEET)
         // ============================================================
-        async function syncAllFromCloud(silent = false) {
-            if (!webAppUrl) return;
+        async function syncAllFromCloud(silent = false, allowSheetUserFallback = false) {
             const btnSync = document.getElementById('btnSync');
-            btnSync.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyinkronkan...';
+            if (btnSync) btnSync.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyinkronkan...';
 
-            try {
-                const res = await fetch(webAppUrl + '?t=' + Date.now());
-                const data = await res.json();
+            // Muat ulang users.json dari GitHub terlebih dahulu
+            const ghUsersLoaded = await loadUsersFromGithubRepo();
 
-                if (data && data.status === 'success') {
-                    if (data.config && data.config.owner && data.config.repo && data.config.token) {
-                        ghConfig = {
-                            owner: data.config.owner,
-                            repo: data.config.repo,
-                            branch: data.config.branch || 'main',
-                            token: data.config.token
-                        };
-                        localStorage.setItem('paroki_gh_config', JSON.stringify(ghConfig));
-                        updateGithubBadge();
-                    }
+            if (webAppUrl) {
+                try {
+                    const res = await fetch(webAppUrl + '?t=' + Date.now());
+                    const data = await res.json();
 
-                    if (Array.isArray(data.users) && data.users.length > 0) {
-                        accounts = data.users;
-                        localStorage.setItem('paroki_accounts', JSON.stringify(accounts));
-                        if (currentUser) {
+                    if (data && data.status === 'success') {
+                        if (data.config && data.config.owner && data.config.repo && data.config.token) {
+                            ghConfig = {
+                                owner: data.config.owner,
+                                repo: data.config.repo,
+                                branch: data.config.branch || 'main',
+                                token: data.config.token
+                            };
+                            localStorage.setItem('paroki_gh_config', JSON.stringify(ghConfig));
+                            updateGithubBadge();
+                            if (!ghUsersLoaded) {
+                                await loadUsersFromGithubRepo();
+                            }
+                        }
+
+                        // Jika users.json di GitHub belum tersedia, gunakan cadangan dari Spreadsheet Users
+                        if (accounts.length === 0 && allowSheetUserFallback && Array.isArray(data.users) && data.users.length > 0) {
+                            accounts = data.users;
+                        } else if (accounts.length > 0 && (!Array.isArray(data.users) || data.users.length === 0) && currentUser && currentUser.role === 'master_admin') {
+                            await postToAppsScript({ action: 'syncUsers', accounts: accounts });
+                        }
+
+                        if (currentUser && accounts.length > 0) {
                             const updatedSelf = accounts.find(a => a.id === currentUser.id);
                             if (updatedSelf) {
                                 currentUser = updatedSelf;
@@ -812,25 +919,23 @@
                             }
                             if (currentUser.role === 'master_admin') populateUnitDropdowns();
                         }
-                    } else if (currentUser && currentUser.role === 'master_admin') {
-                        await pushUsersToCloudAndGithub(null, true);
-                    }
 
-                    if (Array.isArray(data.transactions)) {
-                        transactions = data.transactions;
-                        localStorage.setItem('paroki_transactions', JSON.stringify(transactions));
-                    }
+                        if (Array.isArray(data.transactions)) {
+                            transactions = data.transactions;
+                            localStorage.setItem('paroki_transactions', JSON.stringify(transactions));
+                        }
 
-                    applyFilters();
-                    renderUsersTable();
-                    if (!silent) showToast('Data berhasil disinkronkan dari Google Spreadsheet!', 'success');
+                        applyFilters();
+                        renderUsersTable();
+                        if (!silent) showToast('Data berhasil disinkronkan dari GitHub & Spreadsheet!', 'success');
+                    }
+                } catch (err) {
+                    console.error(err);
+                    if (!silent) showToast('Gagal memuat dari Spreadsheet. Periksa URL Apps Script.', 'error');
                 }
-            } catch (err) {
-                console.error(err);
-                if (!silent) showToast('Gagal memuat dari Spreadsheet. Periksa URL Apps Script.', 'error');
-            } finally {
-                btnSync.innerHTML = '<i class="fa-solid fa-rotate"></i> Muat Ulang Data';
             }
+
+            if (btnSync) btnSync.innerHTML = '<i class="fa-solid fa-rotate"></i> Muat Ulang Data';
         }
 
         async function postToAppsScript(payload) {
@@ -859,7 +964,7 @@
 
             try {
                 let sha = null;
-                const getRes = await fetch(`${apiUrl}?ref=${ghConfig.branch || 'main'}`, { headers });
+                const getRes = await fetch(`${apiUrl}?ref=${ghConfig.branch || 'main'}`, { headers, cache: 'no-store' });
                 if (getRes.ok) {
                     const fileInfo = await getRes.json();
                     sha = fileInfo.sha;
@@ -888,30 +993,30 @@
         }
 
         async function pushUsersToCloudAndGithub(renamedUnit = null, silent = false) {
-            localStorage.setItem('paroki_accounts', JSON.stringify(accounts));
+            const jsonPayload = JSON.stringify({
+                updatedAt: new Date().toISOString(),
+                accounts: accounts
+            }, null, 2);
 
+            // 1. Commit langsung ke file users.json di repositori GitHub
+            const ghOk = await commitFileToGitHub(
+                'users.json',
+                jsonPayload,
+                `Update users.json (${new Date().toLocaleString('id-ID')})`
+            );
+
+            // 2. Sinkronkan ke Google Spreadsheet
             await postToAppsScript({
                 action: 'syncUsers',
                 accounts: accounts,
                 renamedUnit: renamedUnit
             });
 
-            const jsonPayload = JSON.stringify({
-                updatedAt: new Date().toISOString(),
-                accounts: accounts
-            }, null, 2);
-
-            const ghOk = await commitFileToGitHub(
-                'users.json',
-                jsonPayload,
-                `Auto-update data wilayah rohani & akun (${new Date().toLocaleString('id-ID')})`
-            );
-
             if (!silent) {
                 if (ghOk) {
-                    showToast('Tersimpan otomatis di Google Spreadsheet & GitHub!', 'success');
+                    showToast('User & password berhasil disimpan ke GitHub (users.json) & Spreadsheet!', 'success');
                 } else {
-                    showToast('Tersimpan di Google Spreadsheet! (Atur Token GitHub untuk auto-commit repo)', 'success');
+                    showToast('Tersimpan di Spreadsheet! Isi Token GitHub di menu Sync agar auto-commit ke users.json.', 'info');
                 }
             }
         }
@@ -928,6 +1033,21 @@
                 jsonPayload,
                 `Auto-sync laporan kas (${new Date().toLocaleString('id-ID')})`
             );
+        }
+
+        function downloadUsersJsonBackup() {
+            const jsonPayload = JSON.stringify({
+                updatedAt: new Date().toISOString(),
+                accounts: accounts
+            }, null, 2);
+            const blob = new Blob([jsonPayload], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'users.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('File users.json terbaru berhasil diunduh!', 'success');
         }
 
         // ============================================================
@@ -1240,7 +1360,7 @@
             document.getElementById('editAccountId').value = 'UNIT_' + String(accounts.length).padStart(2, '0');
             document.getElementById('editAccountNama').value = '';
             document.getElementById('editAccountUser').value = '';
-            document.getElementById('editAccountPass').value = 'Admin123';
+            document.getElementById('editAccountPass').value = '';
             toggleModal('editUserModal');
         }
 
